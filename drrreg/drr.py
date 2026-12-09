@@ -22,6 +22,8 @@ import numpy as np
 from scipy.ndimage import map_coordinates
 from scipy.spatial.transform import Rotation
 
+from . import _native
+
 
 @dataclass(frozen=True)
 class CArmGeometry:
@@ -59,17 +61,26 @@ def _ray_endpoints(geom: CArmGeometry) -> tuple[np.ndarray, np.ndarray]:
 
 
 def render_drr(volume: np.ndarray, spacing: float, params, geom: CArmGeometry,
-               n_samples: int = 128) -> np.ndarray:
+               n_samples: int = 128, backend: str = "auto") -> np.ndarray:
     """Render a DRR of ``volume`` at pose ``params`` for C-arm ``geom``.
 
     Returns line integrals of attenuation, shape ``(det_pixels, det_pixels)``,
     indexed ``[u, v]``.
+
+    ``backend``: ``"native"`` (multithreaded C++ in ``cpp/``), ``"numpy"``, or
+    ``"auto"`` (native if the library has been built, else NumPy).
     """
     R, t = pose_matrix(params)
     src, det = _ray_endpoints(geom)
 
     size = np.asarray(volume.shape, dtype=float)
     half_extent = 0.5 * np.linalg.norm(size * spacing)
+
+    if backend == "native" or (backend == "auto" and _native.available()):
+        return _native.render(volume, spacing, R, t, src, det,
+                              geom.sad - half_extent, geom.sad + half_extent, n_samples)
+    if backend not in ("auto", "numpy"):
+        raise ValueError(f"unknown backend {backend!r}")
 
     dirs = det - src
     dirs /= np.linalg.norm(dirs, axis=-1, keepdims=True)

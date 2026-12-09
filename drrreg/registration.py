@@ -44,7 +44,7 @@ class RegistrationResult:
 
 def register(fixed_images, geometries, volume: np.ndarray, spacing: float,
              init_params, metric: str = "gc", levels=(2, 1),
-             n_samples: int = 96) -> RegistrationResult:
+             n_samples: int = 96, backend: str = "auto") -> RegistrationResult:
     """Find the CT pose whose DRRs best match the fixed fluoroscopy images.
 
     Parameters
@@ -54,6 +54,7 @@ def register(fixed_images, geometries, volume: np.ndarray, spacing: float,
     init_params : starting pose ``[rx, ry, rz, tx, ty, tz]`` (deg, mm).
     metric : ``"gc"`` (gradient correlation) or ``"ncc"``.
     levels : coarse-to-fine detector downsampling factors.
+    backend : DRR backend, ``"auto"``, ``"native"`` or ``"numpy"``.
     """
     sim = METRICS[metric]
     params = np.asarray(init_params, dtype=float)
@@ -67,7 +68,7 @@ def register(fixed_images, geometries, volume: np.ndarray, spacing: float,
         def cost(p):
             nonlocal n_eval
             n_eval += 1
-            score = np.mean([sim(render_drr(volume, spacing, p, g, n_samples), f)
+            score = np.mean([sim(render_drr(volume, spacing, p, g, n_samples, backend), f)
                              for f, g in zip(fixed, geoms)])
             history.append(score)
             return 1.0 - score
@@ -77,7 +78,7 @@ def register(fixed_images, geometries, volume: np.ndarray, spacing: float,
                        options={"xtol": 0.05, "ftol": 1e-5, "maxiter": 20})
         params = res.x
 
-    final = np.mean([sim(render_drr(volume, spacing, params, g, n_samples), f)
+    final = np.mean([sim(render_drr(volume, spacing, params, g, n_samples, backend), f)
                      for f, g in zip(fixed_images, geometries)])
     return RegistrationResult(params=params, similarity=float(final),
                               n_evaluations=n_eval, history=history)

@@ -53,3 +53,21 @@ def test_biplane_registration_recovers_pose(volume):
     res = register(fixed, views, volume, SPACING, init, levels=(1,), n_samples=64)
     tre = target_registration_error(fiducial_targets(SIZE, SPACING), true, res.params)
     assert tre.mean() < 1.5
+
+
+from drrreg import _native
+
+
+@pytest.mark.skipif(not _native.available(), reason="C++ library not built (see README)")
+@pytest.mark.parametrize("pose", [np.zeros(6), [5, -3, 8, 4, -6, 2], [-10, 4, 0, 0, 12, -5]])
+@pytest.mark.parametrize("gantry", [0, 90])
+def test_native_matches_numpy(volume, pose, gantry):
+    g = CArmGeometry(det_pixels=32, det_spacing=5.0, gantry_deg=gantry)
+    a = render_drr(volume, SPACING, pose, g, backend="numpy")
+    b = render_drr(volume, SPACING, pose, g, backend="native")
+    assert np.allclose(a, b, rtol=1e-5, atol=1e-4 * a.max())
+
+
+def test_unknown_backend_rejected(volume):
+    with pytest.raises(ValueError):
+        render_drr(volume, SPACING, np.zeros(6), CArmGeometry(det_pixels=8), backend="cuda")
