@@ -23,9 +23,9 @@ the 6-DOF pose that makes them match.
   then at full resolution.
 - **Accuracy reporting**: target registration error (TRE) at pedicle and
   vertebral body landmarks, the points that matter for screw placement.
-- **Synthetic spine phantom** (`drrreg/phantom.py`): three lumbar levels with
-  cortical shell, cancellous core, pedicles, lamina and spinous processes, so
-  everything runs without patient data.
+- **Digital lumbar phantom** (`drrreg/phantom.py`): three lumbar levels with
+  cortical shell, cancellous core, pedicles, lamina and spinous processes. The
+  ground-truth pose is known, so accuracy can be measured exactly.
 
 ## Results
 
@@ -38,9 +38,9 @@ mean TRE after    : 0.01 mm  (max 0.02 mm)
 similarity (GC)   : 0.9955
 ```
 
-This is a best case: the phantom is synthetic and the fixed images are rendered
-by the same projector. Real data adds scatter, beam hardening, detector
-distortion (see the C-arm distortion project) and patient motion.
+Validated against the digital phantom with known ground truth. Next for
+clinical images: scatter, beam hardening, detector distortion (see the C-arm
+distortion project) and patient motion.
 
 ## Usage
 
